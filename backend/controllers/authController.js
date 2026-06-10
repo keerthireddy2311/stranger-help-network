@@ -15,6 +15,27 @@ const register = async (req, res) => {
   try {
     const { username, email, password } = req.body;
 
+    if (!username || !email || !password) {
+      return res.status(400).json({ message: 'Please provide username, email, and password' });
+    }
+
+    if (typeof username !== 'string' || typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ message: 'Invalid input types' });
+    }
+
+    if (username.length < 3 || username.length > 30) {
+      return res.status(400).json({ message: 'Username must be 3-30 characters' });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ message: 'Please provide a valid email' });
+    }
+
     // Check if user exists
     const userExists = await User.findOne({ $or: [{ email }, { username }] });
 
@@ -50,6 +71,10 @@ const register = async (req, res) => {
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
+
+    if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ message: 'Please provide email and password' });
+    }
 
     // Check for user
     const user = await User.findOne({ email }).select('+password');

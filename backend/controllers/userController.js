@@ -8,9 +8,30 @@ const updateProfile = async (req, res) => {
     const user = await User.findById(req.user._id);
 
     if (user) {
-      user.username = req.body.username || user.username;
-      user.preferences = req.body.preferences || user.preferences;
-      user.location = req.body.location || user.location;
+      if (req.body.username !== undefined) {
+        if (typeof req.body.username !== 'string' || req.body.username.length < 3 || req.body.username.length > 30) {
+          return res.status(400).json({ message: 'Username must be a string of 3-30 characters' });
+        }
+        user.username = req.body.username;
+      }
+
+      if (req.body.preferences !== undefined) {
+        if (typeof req.body.preferences !== 'object' || req.body.preferences === null) {
+          return res.status(400).json({ message: 'Preferences must be an object' });
+        }
+        const validCategories = ['directions', 'forms', 'translation', 'academic', 'emotional', 'digital'];
+        if (req.body.preferences.categories) {
+          if (!Array.isArray(req.body.preferences.categories) ||
+              !req.body.preferences.categories.every(c => validCategories.includes(c))) {
+            return res.status(400).json({ message: 'Invalid categories' });
+          }
+        }
+        user.preferences = req.body.preferences;
+      }
+
+      if (req.body.location !== undefined) {
+        user.location = req.body.location;
+      }
 
       const updatedUser = await user.save();
 
