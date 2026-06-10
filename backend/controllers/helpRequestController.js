@@ -24,7 +24,12 @@ const createHelpRequest = async (req, res) => {
 
     res.status(201).json(populatedRequest);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map(e => e.message);
+      return res.status(400).json({ message: messages.join(', ') });
+    }
+    console.error('Create help request error:', error.message);
+    res.status(500).json({ message: 'Server error creating help request' });
   }
 };
 
@@ -66,7 +71,8 @@ const getHelpRequests = async (req, res) => {
 
     res.json(helpRequests);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Get help requests error:', error.message);
+    res.status(500).json({ message: 'Server error fetching help requests' });
   }
 };
 
@@ -85,7 +91,11 @@ const getHelpRequest = async (req, res) => {
 
     res.json(helpRequest);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'Invalid help request ID' });
+    }
+    console.error('Get help request error:', error.message);
+    res.status(500).json({ message: 'Server error fetching help request' });
   }
 };
 
@@ -120,7 +130,11 @@ const acceptHelpRequest = async (req, res) => {
 
     res.json(updatedRequest);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'Invalid help request ID' });
+    }
+    console.error('Accept help request error:', error.message);
+    res.status(500).json({ message: 'Server error accepting help request' });
   }
 };
 
@@ -135,6 +149,10 @@ const completeHelpRequest = async (req, res) => {
       return res.status(404).json({ message: 'Help request not found' });
     }
 
+    if (!helpRequest.helper) {
+      return res.status(400).json({ message: 'Help request has no assigned helper' });
+    }
+
     if (helpRequest.helper.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Not authorized' });
     }
@@ -146,18 +164,26 @@ const completeHelpRequest = async (req, res) => {
 
     // Update helper stats
     const helper = await User.findById(req.user._id);
-    helper.stats.helpsGiven += 1;
-    helper.calculateTrustLevel();
-    await helper.save();
+    if (helper) {
+      helper.stats.helpsGiven += 1;
+      helper.calculateTrustLevel();
+      await helper.save();
+    }
 
     // Update requester stats
     const requester = await User.findById(helpRequest.requester);
-    requester.stats.helpsReceived += 1;
-    await requester.save();
+    if (requester) {
+      requester.stats.helpsReceived += 1;
+      await requester.save();
+    }
 
     res.json(helpRequest);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'Invalid help request ID' });
+    }
+    console.error('Complete help request error:', error.message);
+    res.status(500).json({ message: 'Server error completing help request' });
   }
 };
 
@@ -176,12 +202,20 @@ const cancelHelpRequest = async (req, res) => {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
+    if (helpRequest.status === 'completed' || helpRequest.status === 'cancelled') {
+      return res.status(400).json({ message: 'Cannot cancel a completed or already cancelled request' });
+    }
+
     helpRequest.status = 'cancelled';
     await helpRequest.save();
 
     res.json({ message: 'Help request cancelled' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'Invalid help request ID' });
+    }
+    console.error('Cancel help request error:', error.message);
+    res.status(500).json({ message: 'Server error cancelling help request' });
   }
 };
 

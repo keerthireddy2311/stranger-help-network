@@ -11,7 +11,10 @@ const connectDB = require('./config/db');
 dotenv.config();
 
 // Connect to database
-connectDB();
+connectDB().catch((error) => {
+  console.error('Failed to connect to database:', error.message);
+  process.exit(1);
+});
 
 const app = express();
 
@@ -83,19 +86,34 @@ io.on('connection', (socket) => {
 
   // Join session room
   socket.on('join-session', (sessionId) => {
+    if (!sessionId || typeof sessionId !== 'string') {
+      socket.emit('error', { message: 'Invalid session ID' });
+      return;
+    }
     socket.join(sessionId);
     console.log(`User joined session: ${sessionId}`);
   });
 
   // Handle messages
   socket.on('send-message', (data) => {
+    if (!data || !data.sessionId || !data.message) {
+      socket.emit('error', { message: 'Invalid message data' });
+      return;
+    }
     io.to(data.sessionId).emit('receive-message', data.message);
   });
 
   // Leave session
   socket.on('leave-session', (sessionId) => {
+    if (!sessionId || typeof sessionId !== 'string') {
+      return;
+    }
     socket.leave(sessionId);
     console.log(`User left session: ${sessionId}`);
+  });
+
+  socket.on('error', (error) => {
+    console.error('Socket error:', error.message || error);
   });
 
   socket.on('disconnect', () => {

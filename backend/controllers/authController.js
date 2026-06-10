@@ -29,18 +29,24 @@ const register = async (req, res) => {
       password
     });
 
-    if (user) {
-      res.status(201).json({
-        _id: user._id,
-        username: user.username,
-        email: user.email,
-        alias: user.alias,
-        stats: user.stats,
-        token: generateToken(user._id)
-      });
+    if (!user) {
+      return res.status(500).json({ message: 'Failed to create user' });
     }
+
+    res.status(201).json({
+      _id: user._id,
+      username: user.username,
+      email: user.email,
+      alias: user.alias,
+      stats: user.stats,
+      token: generateToken(user._id)
+    });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map(e => e.message);
+      return res.status(400).json({ message: messages.join(', ') });
+    }
+    res.status(500).json({ message: 'Server error during registration' });
   }
 };
 
@@ -73,7 +79,8 @@ const login = async (req, res) => {
       res.status(401).json({ message: 'Invalid credentials' });
     }
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Login error:', error.message);
+    res.status(500).json({ message: 'Server error during login' });
   }
 };
 
@@ -83,9 +90,13 @@ const login = async (req, res) => {
 const getMe = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
     res.json(user);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('GetMe error:', error.message);
+    res.status(500).json({ message: 'Server error fetching user profile' });
   }
 };
 
@@ -95,13 +106,17 @@ const getMe = async (req, res) => {
 const logout = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
     user.isOnline = false;
     user.isHelperMode = false;
     await user.save();
 
     res.json({ message: 'Logged out successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Logout error:', error.message);
+    res.status(500).json({ message: 'Server error during logout' });
   }
 };
 

@@ -9,6 +9,10 @@ const createSession = async (req, res) => {
   try {
     const { helpRequestId } = req.body;
 
+    if (!helpRequestId) {
+      return res.status(400).json({ message: 'helpRequestId is required' });
+    }
+
     const helpRequest = await HelpRequest.findById(helpRequestId);
 
     if (!helpRequest) {
@@ -35,7 +39,8 @@ const createSession = async (req, res) => {
 
     res.status(201).json(populatedSession);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Create session error:', error.message);
+    res.status(500).json({ message: 'Server error creating session' });
   }
 };
 
@@ -55,9 +60,10 @@ const getActiveSession = async (req, res) => {
     .populate('helper', 'alias')
     .populate('helpRequest');
 
-    res.json(session);
+    res.json(session || null);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Get active session error:', error.message);
+    res.status(500).json({ message: 'Server error fetching active session' });
   }
 };
 
@@ -67,10 +73,19 @@ const getActiveSession = async (req, res) => {
 const addMessage = async (req, res) => {
   try {
     const { text } = req.body;
+
+    if (!text || !text.trim()) {
+      return res.status(400).json({ message: 'Message text is required' });
+    }
+
     const session = await Session.findById(req.params.id);
 
     if (!session) {
       return res.status(404).json({ message: 'Session not found' });
+    }
+
+    if (session.status !== 'active') {
+      return res.status(400).json({ message: 'Cannot send messages to an inactive session' });
     }
 
     const senderType = session.requester.toString() === req.user._id.toString() 
@@ -85,7 +100,8 @@ const addMessage = async (req, res) => {
 
     res.json(updatedSession);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Add message error:', error.message);
+    res.status(500).json({ message: 'Server error sending message' });
   }
 };
 
@@ -101,6 +117,10 @@ const completeSession = async (req, res) => {
       return res.status(404).json({ message: 'Session not found' });
     }
 
+    if (session.status !== 'active') {
+      return res.status(400).json({ message: 'Session is not active' });
+    }
+
     session.status = 'completed';
     session.endTime = Date.now();
 
@@ -109,9 +129,11 @@ const completeSession = async (req, res) => {
       
       // Update helper gratitude stats
       const helper = await User.findById(session.helper);
-      helper.stats.gratitudeReceived += 1;
-      helper.calculateTrustLevel();
-      await helper.save();
+      if (helper) {
+        helper.stats.gratitudeReceived += 1;
+        helper.calculateTrustLevel();
+        await helper.save();
+      }
     }
 
     if (rating) {
@@ -130,7 +152,8 @@ const completeSession = async (req, res) => {
 
     res.json(session);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Complete session error:', error.message);
+    res.status(500).json({ message: 'Server error completing session' });
   }
 };
 
@@ -145,13 +168,25 @@ const panicExit = async (req, res) => {
       return res.status(404).json({ message: 'Session not found' });
     }
 
+    if (session.status !== 'active') {
+      return res.status(400).json({ message: 'Session is not active' });
+    }
+
     session.status = 'panic-exited';
     session.endTime = Date.now();
     await session.save();
 
+    // Also update help request status
+    const helpRequest = await HelpRequest.findById(session.helpRequest);
+    if (helpRequest) {
+      helpRequest.status = 'cancelled';
+      await helpRequest.save();
+    }
+
     res.json({ message: 'Session ended safely' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Panic exit error:', error.message);
+    res.status(500).json({ message: 'Server error during panic exit' });
   }
 };
 

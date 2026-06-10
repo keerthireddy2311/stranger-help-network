@@ -605,6 +605,7 @@ const Dashboard = () => {
   const [activeSession, setActiveSession] = useState(null);
   const [showPanicModal, setShowPanicModal] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   const categories = [
     { id: 'directions', name: 'Directions', icon: MapPin, gradient: 'from-blue-500 to-cyan-500' },
@@ -624,10 +625,12 @@ const Dashboard = () => {
   const fetchHelpRequests = async () => {
     try {
       setLoading(true);
+      setError(null);
       const response = await api.get('/requests');
       setHelpRequests(response.data.helpRequests);
     } catch (error) {
       console.error('Error fetching help requests:', error);
+      setError(error.response?.data?.message || 'Failed to load help requests. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -635,15 +638,18 @@ const Dashboard = () => {
 
   const toggleHelperMode = async () => {
     try {
+      setError(null);
       const response = await api.put('/auth/toggle-helper-mode');
       setUser({ ...user, helperMode: response.data.helperMode, alias: response.data.alias });
     } catch (error) {
       console.error('Error toggling helper mode:', error);
+      setError(error.response?.data?.message || 'Failed to toggle helper mode. Please try again.');
     }
   };
 
   const startHelping = async (request) => {
     try {
+      setError(null);
       // Accept the request
       await api.put(`/requests/${request._id}/accept`);
       
@@ -664,7 +670,7 @@ const Dashboard = () => {
       }
     } catch (error) {
       console.error('Error starting help:', error);
-      alert('Failed to start helping. Please try again.');
+      setError(error.response?.data?.message || 'Failed to start helping. Please try again.');
     }
   };
 
@@ -672,6 +678,7 @@ const Dashboard = () => {
     if (!activeSession) return;
     
     try {
+      setError(null);
       await api.put(`/sessions/${activeSession._id}/complete`, {
         gratitude: withGratitude
       });
@@ -692,6 +699,7 @@ const Dashboard = () => {
       setView('home');
     } catch (error) {
       console.error('Error ending session:', error);
+      setError(error.response?.data?.message || 'Failed to end session. Please try again.');
     }
   };
 
@@ -699,12 +707,14 @@ const Dashboard = () => {
     if (!activeSession) return;
     
     try {
+      setError(null);
       await api.put(`/sessions/${activeSession._id}/panic-exit`);
       setShowPanicModal(false);
       setActiveSession(null);
       setView('home');
     } catch (error) {
       console.error('Error panic exit:', error);
+      setError(error.response?.data?.message || 'Failed to exit session. Please try again or close the browser.');
     }
   };
 
@@ -716,6 +726,8 @@ const Dashboard = () => {
       toggleHelperMode={toggleHelperMode}
       setView={setView}
       logout={logout}
+      error={error}
+      setError={setError}
     />;
   }
 
@@ -727,6 +739,8 @@ const Dashboard = () => {
       startHelping={startHelping}
       setView={setView}
       loading={loading}
+      error={error}
+      setError={setError}
     />;
   }
 
@@ -742,6 +756,7 @@ const Dashboard = () => {
       socket={socket}
       user={user}
       api={api}
+      setError={setError}
     />;
   }
 
@@ -749,7 +764,7 @@ const Dashboard = () => {
 };
 
 // Home View Component
-const HomeView = ({ user, categories, toggleHelperMode, setView, logout }) => {
+const HomeView = ({ user, categories, toggleHelperMode, setView, logout, error, setError }) => {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
@@ -762,6 +777,20 @@ const HomeView = ({ user, categories, toggleHelperMode, setView, logout }) => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 relative overflow-hidden">
+      {/* Error Banner */}
+      {error && (
+        <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 max-w-md w-full px-4">
+          <div className="p-4 bg-red-500/20 backdrop-blur-xl border border-red-500/50 rounded-xl text-red-300 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+              <span className="text-sm">{error}</span>
+            </div>
+            <button onClick={() => setError(null)} className="text-red-300 hover:text-white ml-2">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
       {/* Animated background elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-20 left-20 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
@@ -982,9 +1011,23 @@ const HomeView = ({ user, categories, toggleHelperMode, setView, logout }) => {
 };
 
 // Browse Help View Component
-const BrowseHelpView = ({ helpRequests, categories, startHelping, setView, loading }) => {
+const BrowseHelpView = ({ helpRequests, categories, startHelping, setView, loading, error, setError }) => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 relative overflow-hidden">
+      {/* Error Banner */}
+      {error && (
+        <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 max-w-md w-full px-4">
+          <div className="p-4 bg-red-500/20 backdrop-blur-xl border border-red-500/50 rounded-xl text-red-300 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+              <span className="text-sm">{error}</span>
+            </div>
+            <button onClick={() => setError(null)} className="text-red-300 hover:text-white ml-2">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-20 left-20 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
         <div className="absolute bottom-20 right-20 w-72 h-72 bg-cyan-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
@@ -1087,7 +1130,7 @@ const BrowseHelpView = ({ helpRequests, categories, startHelping, setView, loadi
 };
 
 // Active Session View Component
-const ActiveSessionView = ({ activeSession, categories, endSession, setShowPanicModal, showPanicModal, panicExit, socket, user, api }) => {
+const ActiveSessionView = ({ activeSession, categories, endSession, setShowPanicModal, showPanicModal, panicExit, socket, user, api, setError }) => {
   const [timeLeft, setTimeLeft] = useState(15);
   const [messages, setMessages] = useState(activeSession.messages || [
     { sender: 'requester', text: 'Hi! Thank you so much for helping me!' },
@@ -1161,6 +1204,7 @@ const ActiveSessionView = ({ activeSession, categories, endSession, setShowPanic
       setInputMessage('');
     } catch (error) {
       console.error('Error sending message:', error);
+      setError(error.response?.data?.message || 'Failed to send message. Please try again.');
     }
   };
 

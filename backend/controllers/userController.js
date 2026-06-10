@@ -7,27 +7,32 @@ const updateProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
 
-    if (user) {
-      user.username = req.body.username || user.username;
-      user.preferences = req.body.preferences || user.preferences;
-      user.location = req.body.location || user.location;
-
-      const updatedUser = await user.save();
-
-      res.json({
-        _id: updatedUser._id,
-        username: updatedUser.username,
-        email: updatedUser.email,
-        alias: updatedUser.alias,
-        stats: updatedUser.stats,
-        preferences: updatedUser.preferences,
-        location: updatedUser.location
-      });
-    } else {
-      res.status(404).json({ message: 'User not found' });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
     }
+
+    user.username = req.body.username || user.username;
+    user.preferences = req.body.preferences || user.preferences;
+    user.location = req.body.location || user.location;
+
+    const updatedUser = await user.save();
+
+    res.json({
+      _id: updatedUser._id,
+      username: updatedUser.username,
+      email: updatedUser.email,
+      alias: updatedUser.alias,
+      stats: updatedUser.stats,
+      preferences: updatedUser.preferences,
+      location: updatedUser.location
+    });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map(e => e.message);
+      return res.status(400).json({ message: messages.join(', ') });
+    }
+    console.error('Update profile error:', error.message);
+    res.status(500).json({ message: 'Server error updating profile' });
   }
 };
 
@@ -38,16 +43,17 @@ const toggleHelperMode = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
 
-    if (user) {
-      user.isHelperMode = !user.isHelperMode;
-      await user.save();
-
-      res.json({ isHelperMode: user.isHelperMode });
-    } else {
-      res.status(404).json({ message: 'User not found' });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
     }
+
+    user.isHelperMode = !user.isHelperMode;
+    await user.save();
+
+    res.json({ isHelperMode: user.isHelperMode });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Toggle helper mode error:', error.message);
+    res.status(500).json({ message: 'Server error toggling helper mode' });
   }
 };
 
@@ -58,16 +64,17 @@ const getStats = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
 
-    if (user) {
-      res.json({
-        stats: user.stats,
-        badges: user.badges
-      });
-    } else {
-      res.status(404).json({ message: 'User not found' });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
     }
+
+    res.json({
+      stats: user.stats,
+      badges: user.badges
+    });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Get stats error:', error.message);
+    res.status(500).json({ message: 'Server error fetching stats' });
   }
 };
 
