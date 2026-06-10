@@ -4,9 +4,36 @@ const User = require('../models/User');
 // @desc    Create help request
 // @route   POST /api/help-requests
 // @access  Private
+const VALID_CATEGORIES = ['directions', 'forms', 'translation', 'academic', 'emotional', 'digital'];
+const VALID_TYPES = ['online', 'in-person'];
+
 const createHelpRequest = async (req, res) => {
   try {
     const { category, title, description, type, location, estimatedTime, urgent } = req.body;
+
+    if (!category || !title || !description || !type) {
+      return res.status(400).json({ message: 'Please provide category, title, description, and type' });
+    }
+
+    if (typeof title !== 'string' || typeof description !== 'string') {
+      return res.status(400).json({ message: 'Invalid input types' });
+    }
+
+    if (!VALID_CATEGORIES.includes(category)) {
+      return res.status(400).json({ message: 'Invalid category' });
+    }
+
+    if (!VALID_TYPES.includes(type)) {
+      return res.status(400).json({ message: 'Invalid type' });
+    }
+
+    if (title.length > 100) {
+      return res.status(400).json({ message: 'Title cannot exceed 100 characters' });
+    }
+
+    if (description.length > 500) {
+      return res.status(400).json({ message: 'Description cannot exceed 500 characters' });
+    }
 
     const helpRequest = await HelpRequest.create({
       requester: req.user._id,

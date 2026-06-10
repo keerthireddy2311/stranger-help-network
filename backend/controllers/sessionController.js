@@ -19,6 +19,13 @@ const createSession = async (req, res) => {
       return res.status(400).json({ message: 'Help request must be accepted first' });
     }
 
+    const isParticipant =
+      helpRequest.requester.toString() === req.user._id.toString() ||
+      (helpRequest.helper && helpRequest.helper.toString() === req.user._id.toString());
+    if (!isParticipant) {
+      return res.status(403).json({ message: 'Not authorized — not a participant of this help request' });
+    }
+
     const session = await Session.create({
       helpRequest: helpRequestId,
       requester: helpRequest.requester,
@@ -67,15 +74,32 @@ const getActiveSession = async (req, res) => {
 const addMessage = async (req, res) => {
   try {
     const { text } = req.body;
+
+    if (!text || typeof text !== 'string' || text.trim().length === 0) {
+      return res.status(400).json({ message: 'Message text is required' });
+    }
+
+    if (text.length > 1000) {
+      return res.status(400).json({ message: 'Message cannot exceed 1000 characters' });
+    }
+
     const session = await Session.findById(req.params.id);
 
     if (!session) {
       return res.status(404).json({ message: 'Session not found' });
     }
 
-    const senderType = session.requester.toString() === req.user._id.toString() 
-      ? 'requester' 
-      : 'helper';
+    const isRequester = session.requester.toString() === req.user._id.toString();
+    const isHelper = session.helper.toString() === req.user._id.toString();
+    if (!isRequester && !isHelper) {
+      return res.status(403).json({ message: 'Not authorized — not a participant of this session' });
+    }
+
+    if (session.status !== 'active') {
+      return res.status(400).json({ message: 'Session is not active' });
+    }
+
+    const senderType = isRequester ? 'requester' : 'helper';
 
     await session.addMessage(req.user._id, senderType, text);
 
@@ -99,6 +123,17 @@ const completeSession = async (req, res) => {
 
     if (!session) {
       return res.status(404).json({ message: 'Session not found' });
+    }
+
+    const isParticipant =
+      session.requester.toString() === req.user._id.toString() ||
+      session.helper.toString() === req.user._id.toString();
+    if (!isParticipant) {
+      return res.status(403).json({ message: 'Not authorized — not a participant of this session' });
+    }
+
+    if (session.status !== 'active') {
+      return res.status(400).json({ message: 'Session is not active' });
     }
 
     session.status = 'completed';
@@ -143,6 +178,17 @@ const panicExit = async (req, res) => {
 
     if (!session) {
       return res.status(404).json({ message: 'Session not found' });
+    }
+
+    const isParticipant =
+      session.requester.toString() === req.user._id.toString() ||
+      session.helper.toString() === req.user._id.toString();
+    if (!isParticipant) {
+      return res.status(403).json({ message: 'Not authorized — not a participant of this session' });
+    }
+
+    if (session.status !== 'active') {
+      return res.status(400).json({ message: 'Session is not active' });
     }
 
     session.status = 'panic-exited';
