@@ -1,8 +1,11 @@
 import RequestHelpView from "./RequestHelpView";
-import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { Heart, MapPin, FileText, Globe, GraduationCap, Brain, Laptop, Shield, Clock, Users, AlertCircle, Check, X, Settings, Zap, Star, Send, Menu, LogOut, Bell, TrendingUp, Award, MessageCircle, ChevronRight, ArrowRight, Play, CheckCircle, Mail, Lock, User as UserIcon } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Heart, MapPin, Shield, Clock, Users, AlertCircle, Check, X, Zap, Star, Send, LogOut, ArrowRight, Mail, Lock, User as UserIcon } from 'lucide-react';
 import { authAPI, helpRequestsAPI, sessionsAPI, usersAPI } from './services/api';
 import { io } from 'socket.io-client';
+import { PageLayout, GlassCard, FormInput, GradientButton } from './components/ui';
+import categories from './constants/categories';
+import { SOCKET_URL } from './constants/config';
 
 const RegisterPageComponent = ({ setCurrentPage, handleRegisterSubmit }) => {
   const [username, setUsername] = useState('');
@@ -24,13 +27,8 @@ const RegisterPageComponent = ({ setCurrentPage, handleRegisterSubmit }) => {
   };
 
   return (
-  <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 flex items-center justify-center relative overflow-hidden p-6">
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      <div className="absolute top-20 left-20 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-      <div className="absolute bottom-20 right-20 w-96 h-96 bg-cyan-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-    </div>
-
-    <div className="relative backdrop-blur-xl bg-white/10 rounded-3xl shadow-2xl p-8 max-w-md w-full border border-white/20">
+  <PageLayout centered>
+    <GlassCard className="relative p-8 max-w-md w-full">
       <div className="text-center mb-8">
         <Heart className="w-16 h-16 text-red-500 mx-auto mb-4" fill="currentColor" />
         <h2 className="text-3xl font-bold text-white mb-2">Join the Network</h2>
@@ -38,66 +36,43 @@ const RegisterPageComponent = ({ setCurrentPage, handleRegisterSubmit }) => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div>
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            Username <span className="text-xs text-gray-400">(min 3 characters)</span>
-          </label>
-          <div className="relative pointer-events-auto">
-            <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-            <input
-              type="text"
-              required
-              minLength={3}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-white placeholder-gray-400 pointer-events-auto"
-              placeholder="Choose a username"
-            />
-          </div>
-        </div>
+        <FormInput
+          icon={UserIcon}
+          label="Username"
+          sublabel="(min 3 characters)"
+          type="text"
+          required
+          minLength={3}
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          placeholder="Choose a username"
+        />
 
-        <div>
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            Email
-          </label>
-          <div className="relative pointer-events-auto">
-            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-white placeholder-gray-400 pointer-events-auto"
-              placeholder="your@email.com"
-            />
-          </div>
-        </div>
+        <FormInput
+          icon={Mail}
+          label="Email"
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="your@email.com"
+        />
 
-        <div>
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            Password <span className="text-xs text-gray-400">(min 6 characters)</span>
-          </label>
-          <div className="relative pointer-events-auto">
-            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-white placeholder-gray-400 pointer-events-auto"
-              placeholder="••••••••"
-            />
-          </div>
-        </div>
+        <FormInput
+          icon={Lock}
+          label="Password"
+          sublabel="(min 6 characters)"
+          type="password"
+          required
+          minLength={6}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="••••••••"
+        />
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-xl hover:shadow-lg hover:shadow-purple-500/50 transition-all duration-300 font-semibold disabled:opacity-50"
-        >
+        <GradientButton type="submit" disabled={loading}>
           {loading ? 'Creating account...' : 'Create Account'}
-        </button>
+        </GradientButton>
       </form>
 
       <div className="mt-6 text-center">
@@ -117,8 +92,8 @@ const RegisterPageComponent = ({ setCurrentPage, handleRegisterSubmit }) => {
           ← Back to home
         </button>
       </div>
-    </div>
-  </div>
+    </GlassCard>
+  </PageLayout>
   );
 };
 
@@ -144,16 +119,9 @@ const StrangerHelpNetwork = () => {
 
   // Form states
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
-  const [registerForm, setRegisterForm] = useState({ username: '', email: '', password: '' });
 
-  const categories = [
-    { id: 'directions', name: 'Directions', icon: MapPin, gradient: 'from-blue-500 to-cyan-500' },
-    { id: 'forms', name: 'Forms', icon: FileText, gradient: 'from-green-500 to-emerald-500' },
-    { id: 'translation', name: 'Translation', icon: Globe, gradient: 'from-purple-500 to-pink-500' },
-    { id: 'academic', name: 'Academic', icon: GraduationCap, gradient: 'from-orange-500 to-red-500' },
-    { id: 'emotional', name: 'Support', icon: Brain, gradient: 'from-pink-500 to-rose-500' },
-    { id: 'digital', name: 'Digital Help', icon: Laptop, gradient: 'from-indigo-500 to-violet-500' }
-  ];
+
+
 
   // Mouse move effect
   useEffect(() => {
@@ -180,7 +148,7 @@ const StrangerHelpNetwork = () => {
   // Initialize socket
   useEffect(() => {
     if (isAuthenticated) {
-      const newSocket = io('http://localhost:5000');
+      const newSocket = io(SOCKET_URL);
       setSocket(newSocket);
 
       return () => newSocket.close();
@@ -335,13 +303,7 @@ const StrangerHelpNetwork = () => {
 
   // Landing Page
   const LandingPage = () => (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 relative overflow-hidden">
-      {/* Background effects */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-20 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-        <div className="absolute top-40 right-20 w-96 h-96 bg-cyan-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse delay-1000"></div>
-        <div className="absolute bottom-20 left-1/2 w-96 h-96 bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse delay-2000"></div>
-      </div>
+    <PageLayout blobVariant="three">
 
       {/* Cursor glow */}
       <div
@@ -435,7 +397,7 @@ const StrangerHelpNetwork = () => {
         </div>
 
         {/* Categories Preview */}
-        <div className="backdrop-blur-xl bg-white/10 rounded-3xl p-8 border border-white/20">
+        <GlassCard className="p-8">
           <h3 className="text-3xl font-bold text-white mb-8 text-center">Help Categories</h3>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             {categories.map(cat => {
@@ -448,9 +410,9 @@ const StrangerHelpNetwork = () => {
               );
             })}
           </div>
-        </div>
+        </GlassCard>
       </div>
-    </div>
+    </PageLayout>
   );
 
   // Login Page
@@ -464,13 +426,8 @@ const StrangerHelpNetwork = () => {
     }, []);
 
     return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 flex items-center justify-center relative overflow-hidden p-6">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-20 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-        <div className="absolute bottom-20 right-20 w-96 h-96 bg-cyan-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-      </div>
-
-      <div className="relative backdrop-blur-xl bg-white/10 rounded-3xl shadow-2xl p-8 max-w-md w-full border border-white/20">
+    <PageLayout centered>
+      <GlassCard className="relative p-8 max-w-md w-full">
         <div className="text-center mb-8">
           <Heart className="w-16 h-16 text-red-500 mx-auto mb-4" fill="currentColor" />
           <h2 className="text-3xl font-bold text-white mb-2">Welcome Back</h2>
@@ -478,48 +435,30 @@ const StrangerHelpNetwork = () => {
         </div>
 
         <form onSubmit={handleLogin} className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Email
-            </label>
-            <div className="relative pointer-events-auto">
-              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-              <input
-                ref={emailRef}
-                type="email"
-                required
-                value={loginForm.email}
-                onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-                className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-white placeholder-gray-400 pointer-events-auto"
-                placeholder="your@email.com"
-              />
-            </div>
-          </div>
+          <FormInput
+            icon={Mail}
+            label="Email"
+            inputRef={emailRef}
+            type="email"
+            required
+            value={loginForm.email}
+            onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
+            placeholder="your@email.com"
+          />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Password
-            </label>
-            <div className="relative pointer-events-auto">
-              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-              <input
-                type="password"
-                required
-                value={loginForm.password}
-                onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-                className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-white placeholder-gray-400 pointer-events-auto"
-                placeholder="••••••••"
-              />
-            </div>
-          </div>
+          <FormInput
+            icon={Lock}
+            label="Password"
+            type="password"
+            required
+            value={loginForm.password}
+            onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+            placeholder="••••••••"
+          />
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-xl hover:shadow-lg hover:shadow-purple-500/50 transition-all duration-300 font-semibold disabled:opacity-50"
-          >
+          <GradientButton type="submit" disabled={loading}>
             {loading ? 'Logging in...' : 'Login'}
-          </button>
+          </GradientButton>
         </form>
 
         <div className="mt-6 text-center">
@@ -539,8 +478,8 @@ const StrangerHelpNetwork = () => {
             ← Back to home
           </button>
         </div>
-      </div>
-    </div>
+      </GlassCard>
+    </PageLayout>
     );
   };
 
@@ -566,13 +505,7 @@ const StrangerHelpNetwork = () => {
 
   // Home View (Dashboard)
   const HomeView = () => (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 relative overflow-hidden">
-      {/* Background effects */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-cyan-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse delay-1000"></div>
-        <div className="absolute bottom-20 left-1/2 w-72 h-72 bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse delay-2000"></div>
-      </div>
+    <PageLayout blobVariant="three" blobSize="w-72 h-72">
 
       {/* Cursor glow */}
       <div 
@@ -624,7 +557,7 @@ const StrangerHelpNetwork = () => {
 
       <div className="relative max-w-7xl mx-auto px-6 py-10">
         {/* Helper Mode Card */}
-        <div className="backdrop-blur-xl bg-white/10 rounded-3xl shadow-2xl p-8 mb-8 border border-white/20 hover:border-white/30 transition-all duration-500 group">
+        <GlassCard className="p-8 mb-8 hover:border-white/30 transition-all duration-500 group">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-5">
               <div className={`p-4 rounded-2xl transition-all duration-500 ${
@@ -688,7 +621,7 @@ const StrangerHelpNetwork = () => {
               </div>
             </div>
           )}
-        </div>
+        </GlassCard>
 
         {/* Quick Actions */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
@@ -729,7 +662,7 @@ const StrangerHelpNetwork = () => {
         </div>
 
         {/* Categories */}
-        <div className="backdrop-blur-xl bg-white/10 rounded-3xl shadow-2xl p-8 mb-8 border border-white/20">
+        <GlassCard className="p-8 mb-8">
           <h3 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
             <Zap className="w-6 h-6 text-yellow-400" />
             Help Categories
@@ -755,7 +688,7 @@ const StrangerHelpNetwork = () => {
               );
             })}
           </div>
-        </div>
+        </GlassCard>
 
         {/* Safety Features */}
         <div className="relative overflow-hidden backdrop-blur-xl bg-gradient-to-br from-red-600/20 to-orange-600/20 rounded-3xl p-8 border border-red-500/30">
@@ -788,16 +721,12 @@ const StrangerHelpNetwork = () => {
           </div>
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 
   // Browse Help View
   const BrowseHelpView = () => (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 relative overflow-hidden">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-        <div className="absolute bottom-20 right-20 w-72 h-72 bg-cyan-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-      </div>
+    <PageLayout blobSize="w-72 h-72">
 
       <header className="relative backdrop-blur-xl bg-white/5 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
@@ -829,7 +758,7 @@ const StrangerHelpNetwork = () => {
               return (
                 <div 
                   key={request._id} 
-                  className="group backdrop-blur-xl bg-white/10 rounded-3xl shadow-2xl p-8 border border-white/20 hover:border-white/30 transition-all duration-500 hover:shadow-2xl hover:scale-[1.02]"
+                  className="group backdrop-blur-xl bg-white/10 rounded-3xl shadow-2xl p-8 border border-white/20 hover:border-white/30 transition-all duration-500 hover:scale-[1.02]"
                   style={{ animationDelay: `${idx * 100}ms` }}
                 >
                   <div className="flex items-start gap-6">
@@ -881,7 +810,7 @@ const StrangerHelpNetwork = () => {
           )}
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 
 
@@ -958,11 +887,7 @@ const StrangerHelpNetwork = () => {
     const SessionIcon = activeSession.icon;
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 flex flex-col relative overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyan-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse delay-1000"></div>
-        </div>
+      <PageLayout className="flex flex-col">
 
         <header className="relative backdrop-blur-xl bg-white/5 border-b border-white/10 z-10">
           <div className="max-w-5xl mx-auto px-6 py-5">
@@ -997,7 +922,7 @@ const StrangerHelpNetwork = () => {
         </header>
 
         <div className="relative flex-1 max-w-5xl w-full mx-auto px-6 py-8 flex flex-col z-10">
-          <div className="flex-1 backdrop-blur-xl bg-white/10 rounded-3xl shadow-2xl p-6 mb-6 overflow-y-auto border border-white/20">
+          <GlassCard className="flex-1 p-6 mb-6 overflow-y-auto">
             <div className="space-y-4">
               {messages.map((msg, idx) => (
                 <div 
@@ -1014,9 +939,9 @@ const StrangerHelpNetwork = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </GlassCard>
 
-          <div className="backdrop-blur-xl bg-white/10 rounded-3xl shadow-2xl p-5 border border-white/20">
+          <GlassCard className="p-5">
             <div className="flex gap-3 mb-4">
               <input
                 ref={inputRef}
@@ -1051,13 +976,13 @@ const StrangerHelpNetwork = () => {
                 End Session
               </button>
             </div>
-          </div>
+          </GlassCard>
         </div>
 
         {/* Panic Exit Modal */}
         {showPanicModal && (
           <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-6">
-            <div className="backdrop-blur-xl bg-white/10 rounded-3xl shadow-2xl p-8 max-w-md w-full border border-white/20">
+            <GlassCard className="p-8 max-w-md w-full">
               <div className="text-center mb-6">
                 <div className="inline-flex p-4 bg-red-500/20 rounded-2xl mb-4">
                   <Shield className="w-12 h-12 text-red-400" />
@@ -1081,10 +1006,10 @@ const StrangerHelpNetwork = () => {
                   Cancel
                 </button>
               </div>
-            </div>
+            </GlassCard>
           </div>
         )}
-      </div>
+      </PageLayout>
     );
   };
 

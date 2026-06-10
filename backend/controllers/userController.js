@@ -1,75 +1,53 @@
 const User = require('../models/User');
+const asyncHandler = require('../utils/asyncHandler');
+const { findDocumentOrFail } = require('../utils/helpers');
 
 // @desc    Update user profile
 // @route   PUT /api/users/profile
 // @access  Private
-const updateProfile = async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id);
+const updateProfile = asyncHandler(async (req, res) => {
+  const user = await findDocumentOrFail(User, req.user._id, 'User');
 
-    if (user) {
-      user.username = req.body.username || user.username;
-      user.preferences = req.body.preferences || user.preferences;
-      user.location = req.body.location || user.location;
+  user.username = req.body.username || user.username;
+  user.preferences = req.body.preferences || user.preferences;
+  user.location = req.body.location || user.location;
 
-      const updatedUser = await user.save();
+  const updatedUser = await user.save();
 
-      res.json({
-        _id: updatedUser._id,
-        username: updatedUser.username,
-        email: updatedUser.email,
-        alias: updatedUser.alias,
-        stats: updatedUser.stats,
-        preferences: updatedUser.preferences,
-        location: updatedUser.location
-      });
-    } else {
-      res.status(404).json({ message: 'User not found' });
-    }
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
+  res.json({
+    _id: updatedUser._id,
+    username: updatedUser.username,
+    email: updatedUser.email,
+    alias: updatedUser.alias,
+    stats: updatedUser.stats,
+    preferences: updatedUser.preferences,
+    location: updatedUser.location
+  });
+});
 
 // @desc    Toggle helper mode
 // @route   PUT /api/users/helper-mode
 // @access  Private
-const toggleHelperMode = async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id);
+const toggleHelperMode = asyncHandler(async (req, res) => {
+  const user = await findDocumentOrFail(User, req.user._id, 'User');
 
-    if (user) {
-      user.isHelperMode = !user.isHelperMode;
-      await user.save();
+  user.isHelperMode = !user.isHelperMode;
+  await user.save();
 
-      res.json({ isHelperMode: user.isHelperMode });
-    } else {
-      res.status(404).json({ message: 'User not found' });
-    }
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
+  res.json({ isHelperMode: user.isHelperMode });
+});
 
 // @desc    Get user stats
 // @route   GET /api/users/stats
 // @access  Private
-const getStats = async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id);
+const getStats = asyncHandler(async (req, res) => {
+  const user = await findDocumentOrFail(User, req.user._id, 'User');
 
-    if (user) {
-      res.json({
-        stats: user.stats,
-        badges: user.badges
-      });
-    } else {
-      res.status(404).json({ message: 'User not found' });
-    }
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
+  res.json({
+    stats: user.stats,
+    badges: user.badges
+  });
+});
 
 module.exports = {
   updateProfile,

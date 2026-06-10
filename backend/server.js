@@ -55,11 +55,14 @@ app.get('/health', (req, res) => {
 });
 
 // Error handler
+const { AppError } = require('./utils/AppError');
 app.use((err, req, res, next) => {
-  console.error(err.stack);
+  if (!(err instanceof AppError)) {
+    console.error(err.stack);
+  }
   res.status(err.statusCode || 500).json({
     message: err.message || 'Server Error',
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
+    ...(process.env.NODE_ENV === 'development' && !(err instanceof AppError) && { stack: err.stack })
   });
 });
 
