@@ -1,11 +1,8 @@
 import React, { useState, useEffect, createContext, useContext } from 'react';
 import { Heart, MapPin, FileText, Globe, GraduationCap, Brain, Laptop, Shield, Clock, Users, AlertCircle, Check, X, Settings, Zap, Star, Send, Menu, LogOut, Bell, TrendingUp, Award, MessageCircle, ChevronRight, ArrowRight, Play, CheckCircle, Mail, Lock, User as UserIcon } from 'lucide-react';
-import axios from 'axios';
 import io from 'socket.io-client';
-
-// API Configuration
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
-const SOCKET_URL = process.env.REACT_APP_SOCKET_URL || 'http://localhost:5000';
+import api from './services/api';
+import { API_URL, SOCKET_URL } from './constants/config';
 
 // Context for global state
 const AppContext = createContext();
@@ -17,20 +14,6 @@ const useApp = () => {
   }
   return context;
 };
-
-// Axios instance with interceptors
-const api = axios.create({
-  baseURL: API_URL
-});
-
-// Add auth token to requests
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
 
 const StrangerHelpNetwork = () => {
   const [currentPage, setCurrentPage] = useState('landing');
