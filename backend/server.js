@@ -48,6 +48,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/help-requests', require('./routes/helpRequests'));
 app.use('/api/sessions', require('./routes/sessions'));
 app.use('/api/users', require('./routes/users'));
+app.use('/api/scanner', require('./routes/scanner'));
 
 // Health check
 app.get('/health', (req, res) => {

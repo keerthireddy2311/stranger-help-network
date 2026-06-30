@@ -51,6 +51,11 @@ export const sessionsAPI = {
   panicExit: (id) => api.put(`/sessions/${id}/panic-exit`)
 };
 
+// Scanner API
+export const scannerAPI = {
+  scan: (url) => api.post('/scanner/scan', { url })
+};
+
 // Users API
 export const usersAPI = {
   updateProfile: (data) => api.put('/users/profile', data),
