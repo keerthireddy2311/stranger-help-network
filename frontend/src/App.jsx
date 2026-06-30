@@ -1,6 +1,7 @@
 import RequestHelpView from "./RequestHelpView";
+import SiteScannerView from "./SiteScannerView";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { Heart, MapPin, FileText, Globe, GraduationCap, Brain, Laptop, Shield, Clock, Users, AlertCircle, Check, X, Settings, Zap, Star, Send, Menu, LogOut, Bell, TrendingUp, Award, MessageCircle, ChevronRight, ArrowRight, Play, CheckCircle, Mail, Lock, User as UserIcon } from 'lucide-react';
+import { Heart, MapPin, FileText, Globe, GraduationCap, Brain, Laptop, Shield, Clock, Users, AlertCircle, Check, X, Settings, Zap, Star, Send, Menu, LogOut, Bell, TrendingUp, Award, MessageCircle, ChevronRight, ArrowRight, Play, CheckCircle, Mail, Lock, User as UserIcon, Search } from 'lucide-react';
 import { authAPI, helpRequestsAPI, sessionsAPI, usersAPI } from './services/api';
 import { io } from 'socket.io-client';
 
@@ -757,6 +758,23 @@ const StrangerHelpNetwork = () => {
           </div>
         </div>
 
+        {/* Site Scanner */}
+        <button
+          onClick={() => setView('siteScanner')}
+          className="group relative overflow-hidden backdrop-blur-xl bg-gradient-to-br from-cyan-600/30 to-blue-600/30 rounded-3xl p-8 border border-cyan-500/30 hover:border-cyan-400/50 transition-all duration-500 hover:shadow-2xl hover:shadow-cyan-500/30 hover:scale-[1.02] w-full mb-8 text-left"
+        >
+          <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/0 to-blue-500/0 group-hover:from-cyan-500/10 group-hover:to-blue-500/10 transition-all duration-500"></div>
+          <div className="relative flex items-center gap-4">
+            <div className="p-4 bg-white/10 rounded-2xl backdrop-blur-sm group-hover:scale-110 transition-transform duration-300">
+              <Search className="w-10 h-10 text-cyan-300" />
+            </div>
+            <div>
+              <h3 className="text-2xl font-bold text-white mb-1">Site Security Scanner</h3>
+              <p className="text-sm text-cyan-200">Scan any entrepreneur's website for vulnerabilities and security risks</p>
+            </div>
+          </div>
+        </button>
+
         {/* Safety Features */}
         <div className="relative overflow-hidden backdrop-blur-xl bg-gradient-to-br from-red-600/20 to-orange-600/20 rounded-3xl p-8 border border-red-500/30">
           <div className="absolute top-0 right-0 w-64 h-64 bg-red-500/20 rounded-full filter blur-3xl"></div>
@@ -1110,6 +1128,7 @@ const StrangerHelpNetwork = () => {
 )}
 
           {view === 'browseHelp' && <BrowseHelpView />}
+          {view === 'siteScanner' && <SiteScannerView onBack={() => setView('home')} />}
           {view === 'activeSession' && activeSession && <ActiveSessionView />}
         </>
       )}
